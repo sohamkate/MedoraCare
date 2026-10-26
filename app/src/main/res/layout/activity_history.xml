@@ -9,16 +9,24 @@
     android:background="#FFFFFF">
 
     <ScrollView
+        android:id="@+id/historyScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:clipToPadding="false"
+        android:overScrollMode="ifContentScrolls">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="22dp">
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="24dp">
+
+            <!-- Page heading -->
 
             <TextView
                 android:layout_width="match_parent"
@@ -37,24 +45,30 @@
                 android:textColor="#020202"
                 android:textSize="15sp" />
 
-            <!-- Search dose history -->
+            <!-- Search -->
+
             <EditText
                 android:id="@+id/etSearchHistory"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="22dp"
                 android:background="@android:drawable/edit_text"
                 android:hint="@string/search_medicine_history"
                 android:imeOptions="actionSearch"
                 android:importantForAutofill="no"
                 android:inputType="text"
+                android:minHeight="52dp"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp"
                 android:singleLine="true"
                 android:textColor="#202544"
                 android:textColorHint="#737991"
                 android:textSize="15sp"
                 tools:ignore="TextContrastCheck,VisualLintTextFieldSize" />
+
+            <!-- History heading -->
 
             <TextView
                 android:layout_width="match_parent"
@@ -64,6 +78,8 @@
                 android:textColor="#202544"
                 android:textSize="20sp"
                 android:textStyle="bold" />
+
+            <!-- Empty history state -->
 
             <TextView
                 android:id="@+id/tvEmptyHistory"
@@ -77,6 +93,8 @@
                 android:textSize="15sp"
                 android:visibility="gone" />
 
+            <!-- History records -->
+
             <LinearLayout
                 android:id="@+id/historyContainer"
                 android:layout_width="match_parent"
@@ -85,7 +103,10 @@
                 android:orientation="vertical" />
 
         </LinearLayout>
+
     </ScrollView>
+
+    <!-- Fixed bottom navigation -->
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigation"

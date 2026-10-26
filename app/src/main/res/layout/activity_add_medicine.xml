@@ -1,24 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F7F8FC"
-    android:fillViewport="true">
+    android:background="?attr/colorSurface"
+    android:fillViewport="true"
+    android:clipToPadding="false"
+    android:scrollbars="vertical"
+    android:overScrollMode="ifContentScrolls">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="24dp">
+
+        <!-- Page heading -->
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/medicine_details_title"
-            android:textColor="#20243A"
+            android:textColor="?android:attr/textColorPrimary"
             android:textSize="26sp"
             android:textStyle="bold"
+            android:breakStrategy="high_quality"
             tools:ignore="VisualLintSystemUi" />
 
         <TextView
@@ -27,14 +37,16 @@
             android:layout_marginTop="6dp"
             android:layout_marginBottom="20dp"
             android:text="@string/stay_consistent_stay_healthy"
-            android:textColor="#687086"
+            android:textColor="?android:attr/textColorSecondary"
             android:textSize="14sp" />
+
+        <!-- Medicine name -->
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/medicine_name_required"
-            android:textColor="#20243A"
+            android:textColor="?android:attr/textColorPrimary"
             android:textStyle="bold" />
 
         <EditText
@@ -43,18 +55,22 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:layout_marginBottom="14dp"
-            android:backgroundTint="#20243A"
             android:hint="@string/medicine_name_hint"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorSecondary"
             android:inputType="textCapSentences"
             android:minHeight="52dp"
             android:padding="12dp"
+            android:saveEnabled="true"
             tools:ignore="Autofill,TextContrastCheck,VisualLintTextFieldSize" />
+
+        <!-- Dosage -->
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/dosage_required"
-            android:textColor="#20243A"
+            android:textColor="?android:attr/textColorPrimary"
             android:textStyle="bold" />
 
         <EditText
@@ -63,18 +79,21 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:layout_marginBottom="14dp"
-            android:backgroundTint="#20243A"
             android:hint="@string/dosage_hint"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorSecondary"
             android:inputType="textCapSentences"
             android:minHeight="52dp"
             android:padding="12dp"
             tools:ignore="Autofill,TextContrastCheck,VisualLintTextFieldSize" />
 
+        <!-- Optional notes -->
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/notes_optional"
-            android:textColor="#20243A"
+            android:textColor="?android:attr/textColorPrimary"
             android:textStyle="bold" />
 
         <EditText
@@ -83,9 +102,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:layout_marginBottom="22dp"
-            android:backgroundTint="#20243A"
-            android:gravity="top"
             android:hint="@string/additional_information"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorSecondary"
             android:inputType="textCapSentences|textMultiLine"
             android:minHeight="80dp"
             android:padding="12dp"
@@ -94,14 +113,16 @@
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="#DFE2EC" />
+            android:background="?attr/colorOutlineVariant" />
+
+        <!-- Schedule -->
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:text="@string/reminder_schedule_title"
-            android:textColor="#20243A"
+
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -110,9 +131,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="5dp"
             android:layout_marginBottom="8dp"
-            android:text="@string/choose_medicine_schedule"
-            android:textColor="#687086"
-            android:textSize="14sp" />
+            android:text="@string/choose_medicine_schedule" />
 
         <RadioGroup
             android:id="@+id/rgScheduleType"
@@ -125,19 +144,20 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:checked="true"
+                android:minHeight="48dp"
                 android:padding="6dp"
                 android:text="@string/every_day_within_date_range"
-                android:textColor="#292E43"
                 tools:ignore="VisualLintButtonSize" />
 
             <RadioButton
                 android:id="@+id/rbSelectedDates"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:minHeight="48dp"
                 android:padding="6dp"
                 android:text="@string/only_selected_dates"
-                android:textColor="#292E43"
                 tools:ignore="VisualLintButtonSize" />
+
         </RadioGroup>
 
         <Button
@@ -147,6 +167,7 @@
             android:layout_marginTop="8dp"
             android:minHeight="52dp"
             android:text="@string/choose_start_date"
+            android:textAllCaps="false"
             tools:ignore="VisualLintButtonSize" />
 
         <Button
@@ -156,6 +177,7 @@
             android:layout_marginTop="8dp"
             android:minHeight="52dp"
             android:text="@string/choose_end_date"
+            android:textAllCaps="false"
             tools:ignore="VisualLintButtonSize" />
 
         <Button
@@ -165,6 +187,7 @@
             android:layout_marginTop="8dp"
             android:minHeight="52dp"
             android:text="@string/add_calendar_date"
+            android:textAllCaps="false"
             android:visibility="gone" />
 
         <TextView
@@ -172,25 +195,23 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="#FFFFFF"
             android:padding="12dp"
             android:text="@string/no_individual_dates_selected"
-            android:textColor="#292E43"
             android:textSize="14sp"
             android:visibility="gone" />
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginTop="22dp"
-            android:background="#DFE2EC" />
+            android:layout_marginTop="22dp" />
+
+        <!-- Reminder times -->
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:text="@string/reminder_times_title"
-            android:textColor="#20243A"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -199,7 +220,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="5dp"
             android:text="@string/add_one_or_more_reminder_times"
-            android:textColor="#687086"
             android:textSize="14sp" />
 
         <Button
@@ -209,31 +229,29 @@
             android:layout_marginTop="10dp"
             android:minHeight="52dp"
             android:text="@string/add_reminder_time"
+            android:textAllCaps="false"
             tools:ignore="VisualLintButtonSize" />
 
-        <TextView
-            android:id="@+id/tvSelectedTimes"
+        <LinearLayout
+            android:id="@+id/layoutSelectedTimes"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="#FFFFFF"
-            android:padding="12dp"
-            android:text="@string/no_reminder_times_added"
-            android:textColor="#292E43"
-            android:textSize="14sp" />
+            android:orientation="vertical"
+            android:padding="8dp" />
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginTop="22dp"
-            android:background="#DFE2EC" />
+            android:layout_marginTop="22dp" />
+
+        <!-- Medicine stock -->
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:text="@string/medicine_stock_optional"
-            android:textColor="#20243A"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -243,7 +261,6 @@
             android:layout_marginTop="5dp"
             android:layout_marginBottom="8dp"
             android:text="@string/stock_details_for_new_medicine"
-            android:textColor="#687086"
             android:textSize="14sp" />
 
         <EditText
@@ -251,8 +268,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
-            android:backgroundTint="#20243A"
             android:hint="@string/initial_stock_quantity"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorSecondary"
             android:inputType="numberDecimal"
             android:minHeight="52dp"
             android:padding="12dp"
@@ -263,8 +281,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
-            android:backgroundTint="#20243A"
             android:hint="@string/units_used_per_dose"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorSecondary"
             android:inputType="numberDecimal"
             android:minHeight="52dp"
             android:padding="12dp"
@@ -275,8 +294,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="18dp"
-            android:backgroundTint="#20243A"
             android:hint="@string/stock_unit_hint"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorSecondary"
             android:inputType="textCapSentences"
             android:minHeight="52dp"
             android:padding="12dp"
@@ -284,15 +304,15 @@
 
         <View
             android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="#DFE2EC" />
+            android:layout_height="1dp"/>
+
+        <!-- Medicine photo -->
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:text="@string/medicine_photo_optional"
-            android:textColor="#20243A"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -302,7 +322,6 @@
             android:layout_height="140dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="12dp"
-            android:background="#E8EAF2"
             android:contentDescription="@string/medicine_photo_preview"
             android:scaleType="centerCrop"
             android:src="@android:drawable/ic_menu_gallery" />
@@ -314,7 +333,10 @@
             android:layout_marginTop="10dp"
             android:minHeight="52dp"
             android:text="@string/capture_medicine_photo"
+            android:textAllCaps="false"
             tools:ignore="VisualLintButtonSize" />
+
+        <!-- Save -->
 
         <Button
             android:id="@+id/btnSaveMedicine"
@@ -329,4 +351,5 @@
             tools:ignore="VisualLintButtonSize" />
 
     </LinearLayout>
+
 </ScrollView>

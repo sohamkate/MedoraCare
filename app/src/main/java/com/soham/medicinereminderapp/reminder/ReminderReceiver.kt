@@ -22,7 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.util.Calendar
-
+import com.soham.medicinereminderapp.reminder.AlarmRingingService
 class ReminderReceiver : BroadcastReceiver() {
 
     companion object {
@@ -91,7 +91,23 @@ class ReminderReceiver : BroadcastReceiver() {
                         )
                     )
                 }
+                val alarmIntent = Intent(
+                    appContext,
+                    AlarmRingingService::class.java
+                ).apply {
+                    action = AlarmRingingService.ACTION_START
+                    putExtra("medicineName", medicine.name)
+                }
 
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        appContext.startForegroundService(alarmIntent)
+                    } else {
+                        appContext.startService(alarmIntent)
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Could not start medicine alarm sound", e)
+                }
                 showNotification(
                     context = appContext,
                     timeId = timeId,

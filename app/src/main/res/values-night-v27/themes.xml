@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Base.Theme.MedicineReminderApp"
+        parent="Theme.Material3.DayNight.NoActionBar">
+
+        <!-- Primary colors -->
+        <item name="colorPrimary">#9FA8FF</item>
+        <item name="colorOnPrimary">#20243A</item>
+        <item name="colorSecondary">#B0B8FF</item>
+        <item name="colorOnSecondary">#20243A</item>
+
+        <!-- Main backgrounds -->
+        <item name="android:colorBackground">#121318</item>
+        <item name="android:windowBackground">#121318</item>
+
+        <!-- Text colors -->
+        <item name="android:textColorPrimary">@color/theme_text_primary</item>
+        <item name="android:textColorSecondary">@color/theme_text_secondary</item>
+
+        <!-- Material surface colors -->
+        <item name="colorSurface">#1C1D24</item>
+        <item name="colorOnSurface">#F4F5FA</item>
+        <item name="colorSurfaceVariant">#292B35</item>
+        <item name="colorOnSurfaceVariant">#B8BDCE</item>
+
+        <!-- System bars -->
+        <item name="android:statusBarColor">#121318</item>
+        <item name="android:navigationBarColor">#121318</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+
+    </style>
+
+</resources>

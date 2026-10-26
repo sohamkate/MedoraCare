@@ -8,10 +8,13 @@ import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
@@ -44,7 +47,7 @@ class AddMedicineActivity : AppCompatActivity() {
     private lateinit var etUnitsPerDose: EditText
     private lateinit var etStockUnit: EditText
 
-    private lateinit var tvSelectedTimes: TextView
+    private lateinit var layoutSelectedTimes: LinearLayout
     private lateinit var tvSelectedDates: TextView
     private lateinit var ivMedicinePreview: ImageView
 
@@ -140,7 +143,7 @@ class AddMedicineActivity : AppCompatActivity() {
         etUnitsPerDose = findViewById(R.id.etUnitsPerDose)
         etStockUnit = findViewById(R.id.etStockUnit)
 
-        tvSelectedTimes = findViewById(R.id.tvSelectedTimes)
+        layoutSelectedTimes = findViewById(R.id.layoutSelectedTimes)
         tvSelectedDates = findViewById(R.id.tvSelectedDates)
         ivMedicinePreview = findViewById(R.id.ivMedicinePreview)
 
@@ -322,7 +325,7 @@ class AddMedicineActivity : AppCompatActivity() {
         return true
     }
 
-    // Reminder times
+    // Reminder times with individual delete buttons
 
     private fun showTimePicker() {
         val now = Calendar.getInstance()
@@ -340,6 +343,7 @@ class AddMedicineActivity : AppCompatActivity() {
                 }
 
                 reminderTimes.add(ReminderTime(hour, minute))
+
                 reminderTimes.sortWith(
                     compareBy<ReminderTime> { it.hour }
                         .thenBy { it.minute }
@@ -354,18 +358,55 @@ class AddMedicineActivity : AppCompatActivity() {
     }
 
     private fun displayReminderTimes() {
-        tvSelectedTimes.text = if (reminderTimes.isEmpty()) {
-            getString(R.string.no_reminder_times_added)
-        } else {
-            reminderTimes.joinToString("\n") { time ->
-                val calendar = Calendar.getInstance().apply {
-                    set(Calendar.HOUR_OF_DAY, time.hour)
-                    set(Calendar.MINUTE, time.minute)
-                }
+        layoutSelectedTimes.removeAllViews()
 
-                SimpleDateFormat("hh:mm a", Locale.getDefault())
-                    .format(calendar.time)
+        if (reminderTimes.isEmpty()) {
+            val emptyText = TextView(this).apply {
+                text = getString(R.string.no_reminder_times_added)
+                setTextColor(android.graphics.Color.parseColor("#687086"))
+                textSize = 14f
+                setPadding(12, 12, 12, 12)
             }
+
+            layoutSelectedTimes.addView(emptyText)
+            return
+        }
+
+        val inflater = LayoutInflater.from(this)
+
+        reminderTimes.forEach { time ->
+            val row = inflater.inflate(
+                R.layout.item_reminder_time,
+                layoutSelectedTimes,
+                false
+            )
+
+            val timeText = row.findViewById<TextView>(
+                R.id.tvReminderTime
+            )
+
+            val deleteButton = row.findViewById<ImageButton>(
+                R.id.btnDeleteReminderTime
+            )
+
+            val calendar = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, time.hour)
+                set(Calendar.MINUTE, time.minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+
+            timeText.text = SimpleDateFormat(
+                "hh:mm a",
+                Locale.getDefault()
+            ).format(calendar.time)
+
+            deleteButton.setOnClickListener {
+                reminderTimes.remove(time)
+                displayReminderTimes()
+            }
+
+            layoutSelectedTimes.addView(row)
         }
     }
 

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
-    <color name="weekday_chip_text">#342B40</color>
+    <color name="theme_text_primary">#20243A</color>
+    <color name="theme_text_secondary">#687086</color>
+    <color name="weekday_chip_text">#20243A</color>
+    <color name="black">#000000</color>
 </resources>
