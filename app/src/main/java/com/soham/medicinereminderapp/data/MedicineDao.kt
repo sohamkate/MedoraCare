@@ -1,4 +1,3 @@
-
 package com.soham.medicinereminderapp.data
 
 import androidx.room.Dao
@@ -12,6 +11,10 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface MedicineDao {
+
+    // ---------------------------------------------------------
+    // MEDICINE OPERATIONS
+    // ---------------------------------------------------------
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMedicine(medicine: Medicine): Long
@@ -51,6 +54,22 @@ interface MedicineDao {
     @Query("SELECT * FROM medicines ORDER BY name ASC")
     suspend fun getMedicinesWithTimesOnce(): List<MedicineWithTimes>
 
+    @Query(
+        """
+        UPDATE medicines
+        SET isEnabled = :enabled
+        WHERE id = :medicineId
+        """
+    )
+    suspend fun setMedicineEnabled(
+        medicineId: Int,
+        enabled: Boolean
+    ): Int
+
+    // ---------------------------------------------------------
+    // MEDICINE TIME / REMINDER OPERATIONS
+    // ---------------------------------------------------------
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMedicineTime(medicineTime: MedicineTime): Long
 
@@ -79,7 +98,23 @@ interface MedicineDao {
         medicineId: Int
     ): Flow<List<MedicineTime>>
 
-    @Query("SELECT * FROM medicine_times WHERE id = :timeId LIMIT 1")
+    @Query(
+        """
+        SELECT * FROM medicine_times
+        WHERE medicineId = :medicineId
+        """
+    )
+    suspend fun getMedicineTimesForMedicine(
+        medicineId: Int
+    ): List<MedicineTime>
+
+    @Query(
+        """
+        SELECT * FROM medicine_times
+        WHERE id = :timeId
+        LIMIT 1
+        """
+    )
     suspend fun getMedicineTimeById(timeId: Int): MedicineTime?
 
     @Query(
@@ -102,6 +137,10 @@ interface MedicineDao {
         timeId: Int,
         enabled: Boolean
     )
+
+    // ---------------------------------------------------------
+    // DOSE LOG OPERATIONS
+    // ---------------------------------------------------------
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDoseLog(doseLog: DoseLog): Long
@@ -126,28 +165,18 @@ interface MedicineDao {
     @Query("SELECT * FROM dose_logs WHERE id = :logId LIMIT 1")
     suspend fun getDoseLogById(logId: Int): DoseLog?
 
-    @Query("""
-    UPDATE dose_logs
-    SET status = 'TAKEN',
-        takenTime = :takenTime
-    WHERE id = :logId
-      AND status = 'PENDING'
-""")
+    @Query(
+        """
+        UPDATE dose_logs
+        SET status = 'TAKEN',
+            takenTime = :takenTime
+        WHERE id = :logId
+          AND status = 'PENDING'
+        """
+    )
     suspend fun markDoseAsTaken(
         logId: Int,
         takenTime: Long
-    ): Int
-    @Query(
-        """
-    UPDATE medicines
-    SET currentStock = currentStock - :unitsToDeduct
-    WHERE id = :medicineId
-      AND currentStock IS NOT NULL
-    """
-    )
-    suspend fun deductMedicineStock(
-        medicineId: Int,
-        unitsToDeduct: Double
     ): Int
 
     @Transaction
@@ -157,7 +186,7 @@ interface MedicineDao {
     ): Boolean {
         val doseLog = getDoseLogById(logId) ?: return false
 
-        // Do not deduct stock twice for the same dose.
+        // Prevent deducting stock twice for the same dose.
         if (doseLog.status != "PENDING") return false
 
         val updatedRows = markDoseAsTaken(logId, takenTime)
@@ -166,10 +195,9 @@ interface MedicineDao {
         val medicineId = doseLog.medicineId ?: return true
         val medicine = getMedicineById(medicineId) ?: return true
 
-        val stock = medicine.currentStock ?: return true
         val unitsPerDose = medicine.unitsPerDose ?: return true
 
-        // Invalid or unconfigured stock quantities are not deducted.
+        // Do not deduct stock if the quantity is invalid.
         if (unitsPerDose <= 0.0) return true
 
         deductMedicineStock(
@@ -179,11 +207,26 @@ interface MedicineDao {
 
         return true
     }
+
+    @Query(
+        """
+        UPDATE medicines
+        SET currentStock = currentStock - :unitsToDeduct
+        WHERE id = :medicineId
+          AND currentStock IS NOT NULL
+        """
+    )
+    suspend fun deductMedicineStock(
+        medicineId: Int,
+        unitsToDeduct: Double
+    ): Int
+
     @Query(
         """
         UPDATE dose_logs
         SET status = 'MISSED'
-        WHERE id = :logId AND status = 'PENDING'
+        WHERE id = :logId
+          AND status = 'PENDING'
         """
     )
     suspend fun markDoseAsMissed(logId: Int)
@@ -205,8 +248,10 @@ interface MedicineDao {
     @Query(
         """
         UPDATE dose_logs
-        SET status = 'NOT_TAKEN', takenTime = NULL
-        WHERE id = :logId AND status = 'PENDING'
+        SET status = 'NOT_TAKEN',
+            takenTime = NULL
+        WHERE id = :logId
+          AND status = 'PENDING'
         """
     )
     suspend fun markDoseAsNotTaken(logId: Int)
@@ -215,7 +260,7 @@ interface MedicineDao {
         """
         SELECT * FROM dose_logs
         WHERE scheduledTime >= :startOfDay
-        AND scheduledTime < :endOfDay
+          AND scheduledTime < :endOfDay
         ORDER BY scheduledTime ASC
         """
     )
@@ -223,67 +268,87 @@ interface MedicineDao {
         startOfDay: Long,
         endOfDay: Long
     ): Flow<List<DoseLog>>
+
     @Query(
         """
-    UPDATE medicines
-    SET currentStock = currentStock + :quantityToAdd,
-        lowStockAlertActive = 0
-    WHERE id = :medicineId
-      AND currentStock IS NOT NULL
-      AND :quantityToAdd > 0
-    """
+        SELECT * FROM dose_logs
+        WHERE scheduledTime >= :startTime
+          AND scheduledTime <= :endTime
+        ORDER BY scheduledTime DESC
+        """
+    )
+    fun getDoseLogsBetween(
+        startTime: Long,
+        endTime: Long
+    ): Flow<List<DoseLog>>
+
+    @Query(
+        """
+        UPDATE dose_logs
+        SET status = 'MISSED'
+        WHERE status = 'PENDING'
+          AND scheduledTime < :cutoffTime
+        """
+    )
+    suspend fun markPendingDosesMissedBefore(
+        cutoffTime: Long
+    ): Int
+
+    // ---------------------------------------------------------
+    // MEDICINE STOCK / REFILL OPERATIONS
+    // ---------------------------------------------------------
+
+    @Query(
+        """
+        UPDATE medicines
+        SET currentStock = currentStock + :quantityToAdd,
+            lowStockAlertActive = 0
+        WHERE id = :medicineId
+          AND currentStock IS NOT NULL
+          AND :quantityToAdd > 0
+        """
     )
     suspend fun addMedicineStock(
         medicineId: Int,
         quantityToAdd: Double
     ): Int
 
+    // ---------------------------------------------------------
+    // SELECTED SCHEDULE DATE OPERATIONS
+    // ---------------------------------------------------------
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertScheduledDates(
         dates: List<MedicineScheduledDate>
     )
 
-    @Query("""
-    DELETE FROM medicine_scheduled_dates
-    WHERE medicineId = :medicineId
-""")
+    @Query(
+        """
+        DELETE FROM medicine_scheduled_dates
+        WHERE medicineId = :medicineId
+        """
+    )
     suspend fun deleteScheduledDates(medicineId: Int)
 
-    @Query("""
-    SELECT * FROM medicine_scheduled_dates
-    WHERE medicineId = :medicineId
-    ORDER BY date ASC
-""")
+    @Query(
+        """
+        SELECT * FROM medicine_scheduled_dates
+        WHERE medicineId = :medicineId
+        ORDER BY date ASC
+        """
+    )
     suspend fun getScheduledDates(
         medicineId: Int
     ): List<MedicineScheduledDate>
 
-    @Query("""
-    SELECT date FROM medicine_scheduled_dates
-    WHERE medicineId = :medicineId
-    ORDER BY date ASC
-""")
+    @Query(
+        """
+        SELECT date FROM medicine_scheduled_dates
+        WHERE medicineId = :medicineId
+        ORDER BY date ASC
+        """
+    )
     suspend fun getScheduledDateStrings(
         medicineId: Int
     ): List<String>
-    @Query("""
-    UPDATE dose_logs
-    SET status = 'MISSED'
-    WHERE status = 'PENDING'
-      AND scheduledTime < :cutoffTime
-""")
-    suspend fun markPendingDosesMissedBefore(
-        cutoffTime: Long
-    ): Int
-
-    @Query("""
-    SELECT * FROM dose_logs
-    WHERE scheduledTime >= :startTime
-      AND scheduledTime <= :endTime
-    ORDER BY scheduledTime DESC
-""")
-    fun getDoseLogsBetween(
-        startTime: Long,
-        endTime: Long
-    ): kotlinx.coroutines.flow.Flow<List<DoseLog>>
 }

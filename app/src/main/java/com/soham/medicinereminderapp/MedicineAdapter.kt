@@ -1,4 +1,3 @@
-
 package com.soham.medicinereminderapp
 
 import android.graphics.Color
@@ -13,6 +12,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.switchmaterial.SwitchMaterial
 import com.soham.medicinereminderapp.data.DoseLog
 import com.soham.medicinereminderapp.data.Medicine
 import com.soham.medicinereminderapp.data.MedicineWithTimes
@@ -25,7 +25,8 @@ class MedicineAdapter(
     private val onEditClick: (Medicine) -> Unit,
     private val onDeleteClick: (Medicine) -> Unit,
     private val onDoseAction: (DoseLog, Boolean) -> Unit,
-    private val onRefillClick: (Medicine) -> Unit
+    private val onRefillClick: (Medicine) -> Unit,
+    private val onMedicineEnabledChanged: (Medicine, Boolean) -> Unit
 ) : ListAdapter<MedicineWithTimes, MedicineAdapter.MedicineViewHolder>(
     DiffCallback
 ) {
@@ -68,6 +69,9 @@ class MedicineAdapter(
 
         private val tvReminderTimes: TextView =
             itemView.findViewById(R.id.tvReminderTimes)
+
+        private val switchMedicineEnabled: SwitchMaterial =
+            itemView.findViewById(R.id.switchMedicineEnabled)
 
         private val tvMedicineNotes: TextView =
             itemView.findViewById(R.id.tvMedicineNotes)
@@ -199,6 +203,25 @@ class MedicineAdapter(
             tvMedicineName.text = medicine.name
             tvDosage.text = medicine.dosage
 
+            // Bind the saved state before installing the listener.
+            // This prevents RecyclerView binding from triggering callbacks.
+            switchMedicineEnabled.setOnCheckedChangeListener(null)
+            switchMedicineEnabled.isChecked = medicine.isEnabled
+
+            switchMedicineEnabled.setOnCheckedChangeListener { _, isChecked ->
+                if (isChecked != medicine.isEnabled) {
+                    onMedicineEnabledChanged(medicine, isChecked)
+                }
+            }
+
+            // Visually distinguish inactive medicines without removing them.
+            val contentAlpha = if (medicine.isEnabled) 1.0f else 0.55f
+
+            tvMedicineName.alpha = contentAlpha
+            tvDosage.alpha = contentAlpha
+            tvReminderTimes.alpha = contentAlpha
+            ivMedicineImage.alpha = contentAlpha
+
             bindStockStatus(item)
 
             // Display the saved medicine photo, if available.
@@ -231,7 +254,9 @@ class MedicineAdapter(
                 .filter { it.isEnabled }
                 .sortedWith(compareBy({ it.hour }, { it.minute }))
 
-            tvReminderTimes.text = if (enabledTimes.isEmpty()) {
+            tvReminderTimes.text = if (!medicine.isEnabled) {
+                "Reminders paused"
+            } else if (enabledTimes.isEmpty()) {
                 context.getString(R.string.no_active_reminders)
             } else {
                 val times = enabledTimes.joinToString(", ") {

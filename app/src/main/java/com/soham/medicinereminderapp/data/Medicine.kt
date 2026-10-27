@@ -29,5 +29,7 @@ data class Medicine(
     val unitsPerDose: Double? = null,
     val stockUnit: String = "tablets",
     val lowStockDays: Int = 2,
-    val lowStockAlertActive: Boolean = false
+    val lowStockAlertActive: Boolean = false,
+    // Enables or disables all reminders for this medicine.
+    val isEnabled: Boolean = true
 )

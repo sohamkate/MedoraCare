@@ -16,6 +16,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
+        <!-- Medicine image, name, and enable/disable switch -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -67,7 +68,18 @@
                     android:textSize="13sp" />
 
             </LinearLayout>
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/switchMedicineEnabled"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:contentDescription="Enable or disable medicine reminders"
+                android:checked="true"
+                app:useMaterialThemeColors="true" />
+
         </LinearLayout>
+
         <!-- Medicine stock status -->
         <LinearLayout
             android:id="@+id/layoutStockStatus"
@@ -120,7 +132,7 @@
             android:textSize="14sp"
             android:visibility="gone" />
 
-        <!-- Edit and delete -->
+        <!-- Edit, refill, and delete buttons -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -135,6 +147,7 @@
                 android:text="@string/edit"
                 android:textAllCaps="false"
                 tools:ignore="ButtonStyle" />
+
             <Button
                 android:id="@+id/btnRefill"
                 android:layout_width="wrap_content"
@@ -143,6 +156,7 @@
                 android:text="@string/Refill"
                 android:textAllCaps="false"
                 tools:ignore="ButtonStyle" />
+
             <Button
                 android:id="@+id/btnDelete"
                 android:layout_width="wrap_content"
@@ -160,6 +174,7 @@
             android:layout_marginTop="8dp"
             android:background="#E8E8E8" />
 
+        <!-- Today's dose history and actions -->
         <LinearLayout
             android:id="@+id/layoutDoseActions"
             android:layout_width="match_parent"

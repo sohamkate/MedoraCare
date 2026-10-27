@@ -1,4 +1,3 @@
-
 package com.soham.medicinereminderapp.reminder
 
 import android.app.AlarmManager
@@ -24,6 +23,10 @@ object ReminderScheduler {
 
     private const val SNOOZE_REQUEST_CODE_OFFSET = 100000
 
+    /**
+     * Schedules a reminder only when both the medicine and its reminder
+     * time are enabled.
+     */
     suspend fun scheduleReminder(
         context: Context,
         medicineTime: MedicineTime,
@@ -34,6 +37,7 @@ object ReminderScheduler {
         val appContext = context.applicationContext
         val dao = AppDatabase.getDatabase(appContext).medicineDao()
 
+        // A disabled reminder time must not have an active alarm or snooze.
         if (!medicineTime.isEnabled) {
             cancelReminder(appContext, medicineTime.id)
             cancelSnooze(appContext, medicineTime.id)
@@ -41,7 +45,18 @@ object ReminderScheduler {
         }
 
         val medicine = dao.getMedicineById(medicineTime.medicineId)
-            ?: return@withContext
+
+        // Do not schedule alarms for a missing or disabled medicine.
+        if (medicine == null || !medicine.isEnabled) {
+            cancelReminder(appContext, medicineTime.id)
+            cancelSnooze(appContext, medicineTime.id)
+            Log.d(
+                TAG,
+                "Skipping reminder: medicine missing or disabled, " +
+                        "medicineTimeId=${medicineTime.id}"
+            )
+            return@withContext
+        }
 
         val selectedDates = if (
             medicine.scheduleType == MedicineSchedule.SELECTED_DATES
@@ -62,7 +77,12 @@ object ReminderScheduler {
 
         if (triggerAt == null) {
             cancelReminder(appContext, medicineTime.id)
-            Log.d(TAG, "No future eligible date for ${medicine.name}")
+            cancelSnooze(appContext, medicineTime.id)
+
+            Log.d(
+                TAG,
+                "No future eligible date for ${medicine.name}"
+            )
             return@withContext
         }
 
@@ -97,15 +117,66 @@ object ReminderScheduler {
         )
     }
 
-    fun scheduleSnooze(
+    /**
+     * Cancels every regular reminder and snooze belonging to a medicine.
+     * Call this when the user disables a medicine.
+     */
+    suspend fun cancelMedicineReminders(
+        context: Context,
+        medicineId: Int
+    ) = withContext(Dispatchers.IO) {
+
+        val appContext = context.applicationContext
+        val dao = AppDatabase.getDatabase(appContext).medicineDao()
+
+        val medicineTimes = dao.getMedicineTimesForMedicine(medicineId)
+
+        medicineTimes.forEach { medicineTime ->
+            cancelReminder(appContext, medicineTime.id)
+            cancelSnooze(appContext, medicineTime.id)
+        }
+
+        Log.d(
+            TAG,
+            "Cancelled reminders and snoozes for medicineId=$medicineId"
+        )
+    }
+
+    /**
+     * Schedules a snoozed reminder only if the medicine and its reminder
+     * time are still enabled.
+     */
+    suspend fun scheduleSnooze(
         context: Context,
         medicineTimeId: Int,
         medicineId: Int,
         medicineName: String,
         dosage: String,
         scheduledTime: Long? = null
-    ) {
+    ) = withContext(Dispatchers.IO) {
+
         val appContext = context.applicationContext
+        val dao = AppDatabase.getDatabase(appContext).medicineDao()
+
+        val medicine = dao.getMedicineById(medicineId)
+        val medicineTime = dao.getMedicineTimeById(medicineTimeId)
+
+        if (
+            medicine == null ||
+            !medicine.isEnabled ||
+            medicineTime == null ||
+            !medicineTime.isEnabled ||
+            medicineTime.medicineId != medicineId
+        ) {
+            cancelSnooze(appContext, medicineTimeId)
+
+            Log.d(
+                TAG,
+                "Skipping snooze: medicine or reminder time is disabled"
+            )
+            return@withContext
+        }
+
         val triggerAt = System.currentTimeMillis() + 5 * 60 * 1000L
 
         val intent = Intent(
@@ -133,8 +204,16 @@ object ReminderScheduler {
         )
 
         scheduleAlarm(appContext, triggerAt, pendingIntent)
+
+        Log.d(
+            TAG,
+            "Scheduled snooze for $medicineName at $triggerAt"
+        )
     }
 
+    /**
+     * Cancels a regular reminder.
+     */
     fun cancelReminder(
         context: Context,
         medicineTimeId: Int
@@ -166,6 +245,9 @@ object ReminderScheduler {
         }
     }
 
+    /**
+     * Cancels a snoozed reminder.
+     */
     fun cancelSnooze(
         context: Context,
         medicineTimeId: Int

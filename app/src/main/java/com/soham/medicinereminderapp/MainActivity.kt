@@ -1,3 +1,4 @@
+
 package com.soham.medicinereminderapp
 
 import android.Manifest
@@ -31,6 +32,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.soham.medicinereminderapp.data.AppDatabase
 import com.soham.medicinereminderapp.data.Medicine
+import com.soham.medicinereminderapp.data.MedicineDao
 import com.soham.medicinereminderapp.reminder.AdherenceWorkScheduler
 import com.soham.medicinereminderapp.reminder.LowStockWorkScheduler
 import com.soham.medicinereminderapp.reminder.ReminderScheduler
@@ -44,24 +46,18 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var adapter: MedicineAdapter
     private lateinit var repository: MedicineRepository
+    private lateinit var medicineDao: MedicineDao
     private lateinit var bottomNavigation: BottomNavigationView
 
     companion object {
-        private const val PREFS_NAME =
-            "medora_alarm_preferences"
+        private const val PREFS_NAME = "medora_alarm_preferences"
+        private const val KEY_SETUP_COMPLETED = "first_launch_setup_completed"
 
-        private const val KEY_SETUP_COMPLETED =
-            "first_launch_setup_completed"
-
-        const val KEY_RINGTONE_URI =
-            "selected_alarm_ringtone_uri"
+        const val KEY_RINGTONE_URI = "selected_alarm_ringtone_uri"
     }
 
     private val alarmPreferences by lazy {
-        getSharedPreferences(
-            PREFS_NAME,
-            MODE_PRIVATE
-        )
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
     }
 
     // Step 1: Request notification permission.
@@ -133,39 +129,28 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         // Open the AI assistant from the dashboard card.
-        findViewById<View>(R.id.cardAskAi)
-            .setOnClickListener {
-                openAiAssistant()
-            }
+        findViewById<View>(R.id.cardAskAi).setOnClickListener {
+            openAiAssistant()
+        }
 
         // Open the AI assistant from the floating button.
-        findViewById<FloatingActionButton>(R.id.fabAskAi)
-            .setOnClickListener {
-                openAiAssistant()
-            }
+        findViewById<FloatingActionButton>(R.id.fabAskAi).setOnClickListener {
+            openAiAssistant()
+        }
 
-        val tvGreeting =
-            findViewById<TextView>(R.id.tvGreeting)
-
-        val tvEmptyMessage =
-            findViewById<TextView>(R.id.tvEmptyMessage)
-
-        val btnAddMedicine =
-            findViewById<Button>(R.id.btnAddMedicine)
-
-        val rvMedicines =
-            findViewById<RecyclerView>(R.id.rvMedicines)
-
-        val layoutEmptyState =
-            findViewById<View>(R.id.layoutEmptyState)
+        val tvGreeting = findViewById<TextView>(R.id.tvGreeting)
+        val tvEmptyMessage = findViewById<TextView>(R.id.tvEmptyMessage)
+        val btnAddMedicine = findViewById<Button>(R.id.btnAddMedicine)
+        val rvMedicines = findViewById<RecyclerView>(R.id.rvMedicines)
+        val layoutEmptyState = findViewById<View>(R.id.layoutEmptyState)
 
         setupLanguageSpinner()
 
-        val dao = AppDatabase.getDatabase(
+        medicineDao = AppDatabase.getDatabase(
             applicationContext
         ).medicineDao()
 
-        repository = MedicineRepository(dao)
+        repository = MedicineRepository(medicineDao)
 
         setupBottomNavigation()
 
@@ -177,14 +162,11 @@ class MainActivity : AppCompatActivity() {
         LowStockWorkScheduler.schedulePeriodic(this)
         LowStockWorkScheduler.checkNow(this)
 
-        AdherenceWorkScheduler.schedule(
-            applicationContext
-        )
+        AdherenceWorkScheduler.schedule(applicationContext)
 
         adapter = MedicineAdapter(
 
             onEditClick = { medicine ->
-
                 val intent = Intent(
                     this,
                     AddMedicineActivity::class.java
@@ -200,12 +182,9 @@ class MainActivity : AppCompatActivity() {
             },
 
             onDoseAction = { doseLog, taken ->
-
                 lifecycleScope.launch {
                     try {
-
                         withContext(Dispatchers.IO) {
-
                             if (taken) {
                                 repository.markDoseAsTaken(
                                     doseLog.id,
@@ -237,7 +216,6 @@ class MainActivity : AppCompatActivity() {
                         ).show()
 
                     } catch (e: Exception) {
-
                         Toast.makeText(
                             this@MainActivity,
                             getString(
@@ -251,7 +229,6 @@ class MainActivity : AppCompatActivity() {
             },
 
             onRefillClick = { medicine ->
-
                 val intent = Intent(
                     this,
                     RefillMedicineActivity::class.java
@@ -260,12 +237,15 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 startActivity(intent)
+            },
+
+            // Enable or disable all reminders for this medicine.
+            onMedicineEnabledChanged = { medicine, enabled ->
+                updateMedicineEnabledState(medicine, enabled)
             }
         )
 
-        rvMedicines.layoutManager =
-            LinearLayoutManager(this)
-
+        rvMedicines.layoutManager = LinearLayoutManager(this)
         rvMedicines.adapter = adapter
         rvMedicines.isNestedScrollingEnabled = false
 
@@ -287,11 +267,96 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ----------------------------------------------------
+    // ENABLE / DISABLE MEDICINE REMINDERS
+    // ----------------------------------------------------
+
+    private fun updateMedicineEnabledState(
+        medicine: Medicine,
+        enabled: Boolean
+    ) {
+        lifecycleScope.launch {
+            try {
+                // Save the medicine-level switch state in Room.
+                val updatedRows = withContext(Dispatchers.IO) {
+                    medicineDao.setMedicineEnabled(
+                        medicine.id,
+                        enabled
+                    )
+                }
+
+                if (updatedRows == 0) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Could not update medicine status.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@launch
+                }
+
+                if (!enabled) {
+                    // Cancel every reminder and snooze for this medicine.
+                    ReminderScheduler.cancelMedicineReminders(
+                        this@MainActivity,
+                        medicine.id
+                    )
+
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Medicine reminders paused.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+
+                } else {
+                    // Load the latest medicine and its reminder times.
+                    val medicineWithTimes = withContext(Dispatchers.IO) {
+                        repository.getMedicineWithTimes(medicine.id)
+                    }
+
+                    if (medicineWithTimes == null) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Medicine not found.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        return@launch
+                    }
+
+                    // Schedule only reminder times that are individually enabled.
+                    medicineWithTimes.reminderTimes
+                        .filter { reminderTime -> reminderTime.isEnabled }
+                        .forEach { reminderTime ->
+
+                            ReminderScheduler.scheduleReminder(
+                                this@MainActivity,
+                                reminderTime,
+                                medicineWithTimes.medicine.name,
+                                medicineWithTimes.medicine.dosage
+                            )
+                        }
+
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Medicine reminders enabled.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@MainActivity,
+                    "Could not update medicine reminders: " +
+                            (e.message ?: "Unknown error"),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    // ----------------------------------------------------
     // FIRST-LAUNCH SETUP
     // ----------------------------------------------------
 
     private fun startFirstLaunchSetup() {
-
         if (
             alarmPreferences.getBoolean(
                 KEY_SETUP_COMPLETED,
@@ -302,9 +367,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-
-            val permission =
-                Manifest.permission.POST_NOTIFICATIONS
+            val permission = Manifest.permission.POST_NOTIFICATIONS
 
             if (
                 ContextCompat.checkSelfPermission(
@@ -312,9 +375,7 @@ class MainActivity : AppCompatActivity() {
                     permission
                 ) != PackageManager.PERMISSION_GRANTED
             ) {
-                notificationPermissionLauncher.launch(
-                    permission
-                )
+                notificationPermissionLauncher.launch(permission)
                 return
             }
         }
@@ -323,14 +384,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showExactAlarmSetup() {
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-
             val alarmManager =
                 getSystemService(AlarmManager::class.java)
 
             if (!alarmManager.canScheduleExactAlarms()) {
-
                 AlertDialog.Builder(this)
                     .setTitle("Enable exact alarms")
                     .setMessage(
@@ -340,7 +398,6 @@ class MainActivity : AppCompatActivity() {
                                 "alarms in the next screen."
                     )
                     .setPositiveButton("Open settings") { _, _ ->
-
                         try {
                             val intent = Intent(
                                 Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
@@ -350,7 +407,6 @@ class MainActivity : AppCompatActivity() {
                             exactAlarmSettingsLauncher.launch(intent)
 
                         } catch (e: Exception) {
-
                             Toast.makeText(
                                 this,
                                 "Unable to open exact-alarm settings.",
@@ -376,14 +432,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkExactAlarmAccess() {
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-
             val alarmManager =
                 getSystemService(AlarmManager::class.java)
 
             if (!alarmManager.canScheduleExactAlarms()) {
-
                 Toast.makeText(
                     this,
                     "Exact alarms are not enabled. " +
@@ -395,7 +448,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showRingtoneSetup() {
-
         if (
             alarmPreferences.getBoolean(
                 KEY_SETUP_COMPLETED,
@@ -425,7 +477,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openRingtonePicker() {
-
         try {
             val currentUri = alarmPreferences.getString(
                 KEY_RINGTONE_URI,
@@ -435,7 +486,6 @@ class MainActivity : AppCompatActivity() {
             val intent = Intent(
                 RingtoneManager.ACTION_RINGTONE_PICKER
             ).apply {
-
                 putExtra(
                     RingtoneManager.EXTRA_RINGTONE_TYPE,
                     RingtoneManager.TYPE_ALARM
@@ -475,7 +525,6 @@ class MainActivity : AppCompatActivity() {
             ringtonePickerLauncher.launch(intent)
 
         } catch (e: Exception) {
-
             Toast.makeText(
                 this,
                 "Unable to open ringtone picker. " +
@@ -511,7 +560,6 @@ class MainActivity : AppCompatActivity() {
     // ----------------------------------------------------
 
     private fun setupBottomNavigation() {
-
         bottomNavigation =
             findViewById(R.id.bottomNavigation)
 
@@ -521,9 +569,7 @@ class MainActivity : AppCompatActivity() {
         bottomNavigation.selectedItemId = R.id.nav_home
 
         bottomNavigation.setOnItemSelectedListener { item ->
-
             when (item.itemId) {
-
                 R.id.nav_home -> true
 
                 R.id.nav_history -> {
@@ -544,7 +590,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun navigateTo(destination: Class<*>) {
-
         if (destination == this::class.java) return
 
         val intent = Intent(
@@ -563,7 +608,6 @@ class MainActivity : AppCompatActivity() {
     // ----------------------------------------------------
 
     private fun setupLanguageSpinner() {
-
         val spinnerLanguage =
             findViewById<Spinner>(R.id.spinnerLanguage)
 
@@ -598,7 +642,6 @@ class MainActivity : AppCompatActivity() {
                     position: Int,
                     id: Long
                 ) {
-
                     val selectedLanguage =
                         when (position) {
                             0 -> "en"
@@ -611,7 +654,6 @@ class MainActivity : AppCompatActivity() {
                         .get(0)?.language ?: "en"
 
                     if (selectedLanguage != activeLanguage) {
-
                         AppCompatDelegate.setApplicationLocales(
                             LocaleListCompat.forLanguageTags(
                                 selectedLanguage
@@ -639,11 +681,8 @@ class MainActivity : AppCompatActivity() {
         emptyState: View,
         emptyMessage: TextView
     ) {
-
         lifecycleScope.launch {
-
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-
                 repository.getMedicinesWithTimes()
                     .collect { medicines ->
 
@@ -678,7 +717,6 @@ class MainActivity : AppCompatActivity() {
     // ----------------------------------------------------
 
     private fun observeTodayDoseLogs() {
-
         val calendar = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0)
             set(Calendar.MINUTE, 0)
@@ -693,14 +731,11 @@ class MainActivity : AppCompatActivity() {
         val endOfDay = calendar.timeInMillis
 
         lifecycleScope.launch {
-
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-
                 repository.getDoseLogsForDay(
                     startOfDay,
                     endOfDay
                 ).collect { logs ->
-
                     adapter.submitTodayDoseLogs(logs)
                 }
             }
@@ -712,17 +747,11 @@ class MainActivity : AppCompatActivity() {
     // ----------------------------------------------------
 
     private fun deleteMedicine(medicine: Medicine) {
-
         lifecycleScope.launch {
-
             try {
-
                 withContext(Dispatchers.IO) {
-
                     val medicineWithTimes =
-                        repository.getMedicineWithTimes(
-                            medicine.id
-                        )
+                        repository.getMedicineWithTimes(medicine.id)
 
                     medicineWithTimes?.reminderTimes
                         ?.forEach { reminderTime ->
@@ -752,7 +781,6 @@ class MainActivity : AppCompatActivity() {
                 ).show()
 
             } catch (e: Exception) {
-
                 Toast.makeText(
                     this@MainActivity,
                     getString(
@@ -770,7 +798,6 @@ class MainActivity : AppCompatActivity() {
     // ----------------------------------------------------
 
     private fun getGreeting(): String {
-
         val hour = Calendar.getInstance()
             .get(Calendar.HOUR_OF_DAY)
 
