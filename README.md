@@ -288,19 +288,19 @@ Issues identified during testing were corrected and the affected functionality w
 ## 📸 Application Screenshots
 
 ### 🏠 Home Dashboard
-![Home Dashboard](screenshots/Home-Dashboard.jpeg)
+<img src="screenshots/Home-Dashboard.jpeg" width="300" alt="Home Dashboard">
 
 ### 💊 Add Medicine
-![Add Medicine](screenshots/Add-Medicine.jpeg)
+<img src="screenshots/Add-Medicine.jpeg" width="300" alt="Add Medicine">
 
 ### 📊 Adherence Analytics
-![Adherence Analytics](screenshots/Adherence-Analytics.jpeg)
+<img src="screenshots/Adherence-Analytics.jpeg" width="300" alt="Adherence Analytics">
 
 ### 🤖 AI Assistant
-![AI Assistant](screenshots/AI-Assistant.jpeg)
+<img src="screenshots/AI-Assistant.jpeg" width="300" alt="AI Assistant">
 
 ### 📋 Dose History
-![Dose History](screenshots/Dose-History.jpeg)
+<img src="screenshots/Dose-History.jpeg" width="300" alt="Dose History">
 ---
 
 ## 🔮 Future Enhancements
